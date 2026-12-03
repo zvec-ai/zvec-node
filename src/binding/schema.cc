@@ -34,28 +34,25 @@ zvec::Result<zvec::FieldSchema::Ptr> ParseFieldSchema(
     return tl::make_unexpected(parsed_type.error());
   }
 
-  bool nullable = false;
+  auto field_schema =
+      std::make_shared<zvec::FieldSchema>(name, parsed_type.value());
   if (obj.Has("nullable")) {
     if (obj.Get("nullable").IsBoolean()) {
-      nullable = obj.Get("nullable").As<Napi::Boolean>();
+      field_schema->set_nullable(obj.Get("nullable").As<Napi::Boolean>());
     } else {
       return tl::make_unexpected(zvec::Status::InvalidArgument(
           "Expected argument 'nullable' to be a boolean"));
     }
   }
 
-  zvec::IndexParams::Ptr index_params{nullptr};
   if (obj.Has("indexParams")) {
     auto parsed_index_params = ParseIndexParams(obj.Get("indexParams"));
     if (parsed_index_params) {
-      index_params = parsed_index_params.value();
+      field_schema->set_index_params(parsed_index_params.value());
     } else {
       return tl::make_unexpected(parsed_index_params.error());
     }
   }
-
-  auto field_schema = std::make_shared<zvec::FieldSchema>(
-      name, parsed_type.value(), nullable, index_params);
 
   if (field_schema->is_vector_field()) {
     return tl::make_unexpected(zvec::Status::InvalidArgument(
@@ -109,29 +106,28 @@ zvec::Result<zvec::FieldSchema::Ptr> ParseVectorSchema(
     return tl::make_unexpected(parsed_type.error());
   }
 
-  int dimension = 0;
+  auto field_schema =
+      std::make_shared<zvec::FieldSchema>(name, parsed_type.value());
   if (obj.Has("dimension")) {
     if (obj.Get("dimension").IsNumber()) {
-      dimension = obj.Get("dimension").As<Napi::Number>();
+      field_schema->set_dimension(
+          obj.Get("dimension").As<Napi::Number>().Uint32Value());
     } else {
       return tl::make_unexpected(zvec::Status::InvalidArgument(
           "Expected argument 'dimension' to be a number"));
     }
   }
 
-  zvec::IndexParams::Ptr index_params = std::make_shared<zvec::FlatIndexParams>(
-      zvec::MetricType::IP, zvec::QuantizeType::UNDEFINED);
   if (obj.Has("indexParams")) {
     auto parsed_index_params = ParseIndexParams(obj.Get("indexParams"));
     if (parsed_index_params) {
-      index_params = parsed_index_params.value();
+      field_schema->set_index_params(parsed_index_params.value());
     } else {
       return tl::make_unexpected(parsed_index_params.error());
     }
+  } else {
+    field_schema->set_index_params(zvec::DefaultVectorIndexParams);
   }
-
-  auto field_schema = std::make_shared<zvec::FieldSchema>(
-      name, parsed_type.value(), dimension, false, index_params);
 
   if (!field_schema->is_vector_field()) {
     return tl::make_unexpected(zvec::Status::InvalidArgument(

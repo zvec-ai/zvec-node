@@ -1,4 +1,5 @@
 import {
+  isZVecError,
   ZVecCollectionSchema,
   ZVecDataType,
   ZVecDiskAnnIndexParams,
@@ -195,14 +196,29 @@ describe('CollectionSchema', () => {
   });
 
 
-  const supportsRabitq = process.arch === 'x64' &&
-    (process.platform === 'linux' || process.platform === 'win32');
-  const supportsDiskAnn =
-    (process.platform === 'linux' && (process.arch === 'x64' || process.arch === 'arm64')) ||
-    (process.platform === 'darwin' && process.arch === 'arm64') ||
-    (process.platform === 'win32' && process.arch === 'x64');
+  const supportsDiskAnn = ['linux', 'darwin', 'win32'].includes(process.platform) &&
+    ['x64', 'arm64'].includes(process.arch);
 
-  (supportsRabitq ? it : it.skip)('should parse HNSW-RaBitQ index params correctly', () => {
+  function supportsRabitq(): boolean {
+    if (process.arch !== 'x64') {
+      return process.arch === 'arm64' && ['linux', 'darwin'].includes(process.platform);
+    }
+    try {
+      new ZVecCollectionSchema({
+        name: 'rabitq_probe',
+        vectors: {
+          name: 'v', dataType: ZVecDataType.VECTOR_FP32, dimension: 64,
+          indexParams: { indexType: ZVecIndexType.HNSW_RABITQ }
+        }
+      });
+      return true;
+    } catch (error) {
+      if (isZVecError(error) && error.code === 'ZVEC_NOT_SUPPORTED') return false;
+      throw error;
+    }
+  }
+
+  (supportsRabitq() ? it : it.skip)('should parse HNSW-RaBitQ index params correctly', () => {
     const schema = new ZVecCollectionSchema({
       name: 'test_hnsw_rabitq',
       vectors: [

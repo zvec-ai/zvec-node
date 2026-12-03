@@ -289,6 +289,10 @@ Napi::Object CreateQuantizeTypeObject(Napi::Env env) {
   obj.Set("FP16", static_cast<uint32_t>(zvec::QuantizeType::FP16));
   obj.Set("INT8", static_cast<uint32_t>(zvec::QuantizeType::INT8));
   obj.Set("INT4", static_cast<uint32_t>(zvec::QuantizeType::INT4));
+  obj.Set("RABITQ", static_cast<uint32_t>(zvec::QuantizeType::RABITQ));
+  obj.Set("UNIFORM_UINT7",
+          static_cast<uint32_t>(zvec::QuantizeType::UNIFORM_UINT7));
+  obj.Set("PQ", static_cast<uint32_t>(zvec::QuantizeType::PQ));
   obj.Freeze();
   return obj;
 }
@@ -306,6 +310,9 @@ zvec::Result<zvec::QuantizeType> ParseQuantizeType(const Napi::Value &value) {
     case zvec::QuantizeType::FP16:
     case zvec::QuantizeType::INT8:
     case zvec::QuantizeType::INT4:
+    case zvec::QuantizeType::RABITQ:
+    case zvec::QuantizeType::UNIFORM_UINT7:
+    case zvec::QuantizeType::PQ:
       return static_cast<zvec::QuantizeType>(raw);
     default:
       return tl::make_unexpected(zvec::Status::InvalidArgument(

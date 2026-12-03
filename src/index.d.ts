@@ -89,6 +89,9 @@ export declare const ZVecQuantizeType: {
   readonly FP16: 1;
   readonly INT8: 2;
   readonly INT4: 3;
+  readonly RABITQ: 4;
+  readonly UNIFORM_UINT7: 5;
+  readonly PQ: 8;
 };
 
 export type ZVecQuantizeType = typeof ZVecQuantizeType[keyof typeof ZVecQuantizeType];
@@ -169,56 +172,56 @@ export interface ZVecInitOptions {
   readonly logLevel?: ZVecLogLevel;
 
   /**
-   * Directory for log files (used when logType is 'FILE').
+   * Log directory for file logging.
    * @default './logs'
    */
   readonly logDir?: string;
 
   /**
-   * Base name for log files (used when logType is 'FILE').
+   * Base filename for file logging.
    * @default 'zvec.log'
    */
   readonly logBaseName?: string;
 
   /**
-   * Maximum size of each log file in bytes (used when logType is 'FILE').
+   * Maximum size per log file, in MB.
    * @default 2048
    */
   readonly logFileSize?: number;
 
   /**
-   * Number of days to keep old log files (used when logType is 'FILE').
+   * Log file retention in days.
    * @default 7
    */
   readonly logOverdueDays?: number;
 
   /**
    * Number of threads for query execution.
-   * @default undefined // Let the system decide
+   * @default Detected CPU limit.
    */
   readonly queryThreads?: number;
 
   /**
    * Number of threads for background tasks.
-   * @default undefined // Let the system decide
+   * @default Detected CPU limit.
    */
   readonly optimizeThreads?: number;
 
   /**
    * Threshold to switch from inverted-index filtering to forward scan.
-   * @default undefined
+   * @default 0.9
    */
   readonly invertToForwardScanRatio?: number;
 
   /**
    * Threshold to use brute-force key lookup over index lookup.
-   * @default undefined
+   * @default 0.1
    */
   readonly bruteForceByKeysRatio?: number;
 
   /**
    * Threshold to switch FTS scan strategy for highly selective candidates.
-   * @default undefined
+   * @default 0.05
    */
   readonly ftsBruteForceByKeysRatio?: number;
 }
@@ -258,17 +261,70 @@ export interface ZVecIndexParams {
 
 
 /**
- * Additional configuration for vector quantization.
+ * Configuration for vector quantization.
  *
  * @group Index Parameters
  */
 export interface ZVecQuantizerParams {
   /**
-   * Whether to rotate vectors before integer quantization to reduce
-   * quantization error.
+   * Random rotation for INT8/INT4, OPQ rotation for PQ. Must be false for RaBitQ.
    * @default false
    */
   readonly enableRotate?: boolean;
+
+  /**
+   * PQ chunks (1 to dimension). For PQ4, this count must divide the dimension.
+   * @default 8
+   */
+  readonly numChunk?: number;
+
+  /**
+   * Bits per PQ chunk.
+   * @default 8
+   */
+  readonly numBits?: 4 | 8;
+
+  /**
+   * Enable FastScan for 4-bit IVF-PQ.
+   * @default false
+   */
+  readonly fastScan?: boolean;
+
+  /**
+   * OPQ training iterations.
+   * @default 5
+   */
+  readonly opqIter?: number;
+
+  /**
+   * PQ training iterations per OPQ iteration.
+   * @default 4
+   */
+  readonly opqPqIter?: number;
+
+  /**
+   * RaBitQ bits per dimension (1–9).
+   * @default 7
+   */
+  readonly totalBits?: number;
+
+  /**
+   * RaBitQ training clusters (1–65,536).
+   * @default 16
+   */
+  readonly numClusters?: number;
+
+  /**
+   * RaBitQ training samples. Zero selects the count automatically.
+   * @default 0
+   */
+  readonly sampleCount?: number;
+
+  /**
+   * RaBitQ training iterations, independent of IVF training.
+   * @default 20
+   */
+  readonly nIters?: number;
 }
 
 
@@ -408,8 +464,8 @@ export interface ZVecIVFIndexParams extends ZVecIndexParams {
   readonly metricType?: ZVecMetricType;
 
   /**
-   * Number of clusters (inverted lists) to partition the dataset into.
-   * @default 10
+   * Number of IVF clusters (inverted lists).
+   * @default 1024
    */
   readonly nList?: number;
 
@@ -595,7 +651,7 @@ interface ZVecVectorQueryParams extends ZVecQueryParams {
   readonly isLinear?: boolean;
 
   /**
-   * Whether to use refiner for the query.
+   * Refine candidates with reference vectors from a quantized dense index.
    * @default false
    */
   readonly isUsingRefiner?: boolean;
@@ -618,9 +674,8 @@ export interface ZVecHnswQueryParams extends ZVecVectorQueryParams {
   readonly ef?: number;
 
   /**
-   * Candidate multiplier used when isUsingRefiner is true; ignored otherwise.
-   * Must be finite and nonnegative. Zero uses max(topk, ef) candidates;
-   * positive values use floor(topk * scaleFactor), with a minimum of topk.
+   * Finite, nonnegative multiplier for refinement. Zero uses `max(topk, ef)`.
+   * Positive values use `max(topk, floor(topk * scaleFactor))` candidates.
    * @default 0
    */
   readonly scaleFactor?: number;
@@ -643,9 +698,8 @@ export interface ZVecHnswRabitqQueryParams extends ZVecVectorQueryParams {
   readonly ef?: number;
 
   /**
-   * Candidate multiplier used when isUsingRefiner is true; ignored otherwise.
-   * Must be finite and nonnegative. Zero uses max(topk, ef) candidates;
-   * positive values use floor(topk * scaleFactor), with a minimum of topk.
+   * Finite, nonnegative multiplier for refinement. Zero uses `max(topk, ef)`.
+   * Positive values use `max(topk, floor(topk * scaleFactor))` candidates.
    * @default 0
    */
   readonly scaleFactor?: number;
@@ -668,9 +722,8 @@ export interface ZVecIVFQueryParams extends ZVecVectorQueryParams {
   readonly nprobe?: number;
 
   /**
-   * Candidate multiplier used when isUsingRefiner is true; ignored otherwise.
-   * Must be finite and nonnegative. Uses floor(topk * scaleFactor), with
-   * a minimum of topk candidates (including when zero).
+   * Finite, nonnegative multiplier for refinement.
+   * Uses `max(topk, floor(topk * scaleFactor))` candidates.
    * @default 10
    */
   readonly scaleFactor?: number;
@@ -714,6 +767,12 @@ export interface ZVecDiskAnnQueryParams extends ZVecVectorQueryParams {
    * @default 300
    */
   readonly listSize?: number;
+
+  /**
+   * DiskANN refinement multiplier. The Node binding uses the engine default.
+   * @default 10
+   */
+  readonly scaleFactor?: number;
 }
 
 
@@ -772,8 +831,8 @@ export interface ZVecQuery {
   fieldName?: string;
 
   /**
-   * Number of nearest neighbors to return.
-   * @default 10
+   * Maximum results to return (positive integer).
+   * @default 20
    */
   topk?: number;
 
@@ -878,8 +937,8 @@ interface ZVecSubQuery {
   fts?: ZVecFtsQuery;
 
   /**
-   * Number of candidates to retrieve for this sub-query before reranking.
-   * @default max(topk, 10)
+   * Candidates from this sub-query before reranking.
+   * @default 10
    */
   numCandidates?: number;
 
@@ -945,7 +1004,7 @@ export interface ZVecMultiQuery {
     type: 'rrf';
 
     /**
-     * RRF rank constant.
+     * Nonnegative integer RRF rank constant.
      * @default 60
      */
     rankConstant?: number;
@@ -1152,8 +1211,8 @@ export interface ZVecVectorSchema {
   readonly dimension?: number;
 
   /**
-   * Vector index parameters for this vector field.
-   * @default undefined
+   * Vector index parameters.
+   * @default Unquantized Flat index with inner product.
    */
   readonly indexParams?:
   | ZVecFlatIndexParams

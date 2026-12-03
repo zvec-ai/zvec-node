@@ -746,10 +746,9 @@ Napi::Value Collection::Fetch(const Napi::CallbackInfo &info) {
     return env.Undefined();
   }
 
-  zvec::Result<zvec::DocPtrMap> res;
   std::vector<std::string> pks{};
   std::optional<std::vector<std::string>> output_fields{};
-  bool include_vector{true};
+  std::optional<bool> include_vector;
 
   auto parse_ids = [&](const Napi::Value &ids) -> bool {
     if (ids.IsArray()) {
@@ -757,8 +756,9 @@ Napi::Value Collection::Fetch(const Napi::CallbackInfo &info) {
       uint32_t length = pkArray.Length();
       pks.reserve(length);
       for (uint32_t i = 0; i < length; i++) {
-        if (pkArray.Get(i).IsString()) {
-          pks.emplace_back(pkArray.Get(i).As<Napi::String>().Utf8Value());
+        const auto id = pkArray.Get(i);
+        if (id.IsString()) {
+          pks.emplace_back(id.As<Napi::String>().Utf8Value());
         } else {
           ThrowIfNotOk(env, zvec::Status::InvalidArgument(
                                 "Collection.fetch(): Expected a string or "
@@ -788,17 +788,20 @@ Napi::Value Collection::Fetch(const Napi::CallbackInfo &info) {
                        "Collection.fetch(): Missing required argument 'ids'"));
       return env.Undefined();
     }
-    if (obj.Has("outputFields") && !obj.Get("outputFields").IsUndefined()) {
-      if (!obj.Get("outputFields").IsArray()) {
+    const auto projection =
+        obj.Has("outputFields") ? obj.Get("outputFields") : env.Undefined();
+    if (!projection.IsUndefined()) {
+      if (!projection.IsArray()) {
         ThrowIfNotOk(env, zvec::Status::InvalidArgument(
                               "Collection.fetch(): argument 'outputFields' "
                               "must be an array of strings"));
         return env.Undefined();
       }
       std::vector<std::string> fields{};
-      auto array = obj.Get("outputFields").As<Napi::Array>();
-      fields.reserve(array.Length());
-      for (uint32_t i = 0; i < array.Length(); i++) {
+      auto array = projection.As<Napi::Array>();
+      const auto length = array.Length();
+      fields.reserve(length);
+      for (uint32_t i = 0; i < length; i++) {
         auto item = array.Get(i);
         if (!item.IsString()) {
           ThrowIfNotOk(env, zvec::Status::InvalidArgument(
@@ -810,21 +813,26 @@ Napi::Value Collection::Fetch(const Napi::CallbackInfo &info) {
       }
       output_fields = std::move(fields);
     }
-    if (obj.Has("includeVector") && !obj.Get("includeVector").IsUndefined()) {
-      if (!obj.Get("includeVector").IsBoolean()) {
+    if (obj.Has("includeVector")) {
+      const auto value = obj.Get("includeVector");
+      if (value.IsBoolean()) {
+        include_vector = value.As<Napi::Boolean>().Value();
+      } else if (!value.IsUndefined()) {
         ThrowIfNotOk(
             env,
             zvec::Status::InvalidArgument(
                 "Collection.fetch(): Expected a boolean for 'includeVector'"));
         return env.Undefined();
       }
-      include_vector = obj.Get("includeVector").As<Napi::Boolean>().Value();
     }
 
     if (!parse_ids(obj.Get("ids"))) return env.Undefined();
   }
 
-  res = collection_->fetch(pks, output_fields, include_vector);
+  if (ThrowIfClosed(env)) return env.Undefined();
+  auto res = include_vector.has_value()
+                 ? collection_->fetch(pks, output_fields, *include_vector)
+                 : collection_->fetch(pks, output_fields);
 
   if (res) {
     Napi::Object obj = Napi::Object::New(env);
@@ -1020,11 +1028,11 @@ Napi::Value Collection::AddColumn(const Napi::CallbackInfo &info) {
       return env.Undefined();
     }
   }
-  auto options{zvec::AddColumnOptions{0}};
+  zvec::AddColumnOptions options{};
   if (obj.Has("options")) {
-    if (obj.Get("options").IsObject()) {
-      auto parsed_options =
-          ParseAddColumnOptions(obj.Get("options").As<Napi::Object>());
+    const auto value = obj.Get("options");
+    if (value.IsObject()) {
+      auto parsed_options = ParseAddColumnOptions(value.As<Napi::Object>());
       if (parsed_options) {
         options = parsed_options.value();
       } else {
@@ -1039,6 +1047,7 @@ Napi::Value Collection::AddColumn(const Napi::CallbackInfo &info) {
       return env.Undefined();
     }
   }
+  if (ThrowIfClosed(env)) return env.Undefined();
   ThrowIfNotOk(env, collection_->add_column(parsed_field_schema.value(),
                                             expression, options));
   set_wrapped_schema(env);
@@ -1111,11 +1120,11 @@ Napi::Value Collection::AlterColumn(const Napi::CallbackInfo &info) {
     }
   }
 
-  auto options{zvec::AlterColumnOptions{0}};
+  zvec::AlterColumnOptions options{};
   if (obj.Has("options")) {
-    if (obj.Get("options").IsObject()) {
-      auto parsed_options =
-          ParseAlterColumnOptions(obj.Get("options").As<Napi::Object>());
+    const auto value = obj.Get("options");
+    if (value.IsObject()) {
+      auto parsed_options = ParseAlterColumnOptions(value.As<Napi::Object>());
       if (parsed_options) {
         options = parsed_options.value();
       } else {
@@ -1139,6 +1148,7 @@ Napi::Value Collection::AlterColumn(const Napi::CallbackInfo &info) {
                           "Collection.alterColumn(): 'newColumnName' and "
                           "'fieldSchema' are mutually exclusive"));
   } else {
+    if (ThrowIfClosed(env)) return env.Undefined();
     ThrowIfNotOk(env, collection_->alter_column(column_name, new_column_name,
                                                 field_schema, options));
     set_wrapped_schema(env);

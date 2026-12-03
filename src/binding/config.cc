@@ -54,79 +54,72 @@ Napi::Value Initialize(const Napi::CallbackInfo &info) {
   zvec::GlobalConfig::ConfigData config{};
   auto obj = info[0].As<Napi::Object>();
 
-  if (obj.Has("logType") || obj.Has("logLevel")) {
-    std::string log_type = "console";
-    zvec::GlobalConfig::LogLevel log_level{zvec::GlobalConfig::LogLevel::kWarn};
-    if (obj.Has("logType")) {
-      if (obj.Get("logType").IsString()) {
-        log_type = obj.Get("logType").As<Napi::String>().Utf8Value();
-      } else {
-        ThrowIfNotOk(env, zvec::Status::InvalidArgument(
-                              "Expected a string for 'logType'"));
-        return env.Undefined();
-      }
+  if (obj.Has("logType")) {
+    if (!obj.Get("logType").IsString()) {
+      ThrowIfNotOk(env, zvec::Status::InvalidArgument(
+                            "Expected a string for 'logType'"));
+      return env.Undefined();
     }
-    if (obj.Has("logLevel")) {
-      if (obj.Get("logLevel").IsNumber()) {
-        log_level = static_cast<zvec::GlobalConfig::LogLevel>(
-            obj.Get("logLevel").As<Napi::Number>().Uint32Value());
-      } else {
-        ThrowIfNotOk(env, zvec::Status::InvalidArgument(
-                              "Expected a number for 'logLevel'"));
-        return env.Undefined();
-      }
-    }
+    const auto log_type = obj.Get("logType").As<Napi::String>().Utf8Value();
     if (log_type == "file") {
-      std::string dir = zvec::DEFAULT_LOG_DIR;
-      std::string basename = zvec::DEFAULT_LOG_BASENAME;
-      uint32_t file_size = zvec::DEFAULT_LOG_FILE_SIZE;
-      uint32_t overdue_days = zvec::DEFAULT_LOG_OVERDUE_DAYS;
-      if (obj.Has("logDir")) {
-        if (obj.Get("logDir").IsString()) {
-          dir = obj.Get("logDir").As<Napi::String>().Utf8Value();
-        } else {
-          ThrowIfNotOk(env, zvec::Status::InvalidArgument(
-                                "Expected a string for 'logDir'"));
-          return env.Undefined();
-        }
-      }
-      if (obj.Has("logBaseName")) {
-        if (obj.Get("logBaseName").IsString()) {
-          basename = obj.Get("logBaseName").As<Napi::String>().Utf8Value();
-        } else {
-          ThrowIfNotOk(env, zvec::Status::InvalidArgument(
-                                "Expected a string for 'logBaseName'"));
-          return env.Undefined();
-        }
-      }
-      if (obj.Has("logFileSize")) {
-        if (obj.Get("logFileSize").IsNumber()) {
-          file_size = obj.Get("logFileSize").As<Napi::Number>().Uint32Value();
-        } else {
-          ThrowIfNotOk(env, zvec::Status::InvalidArgument(
-                                "Expected a number for 'logFileSize'"));
-          return env.Undefined();
-        }
-      }
-      if (obj.Has("logOverdueDays")) {
-        if (obj.Get("logOverdueDays").IsNumber()) {
-          overdue_days =
-              obj.Get("logOverdueDays").As<Napi::Number>().Uint32Value();
-        } else {
-          ThrowIfNotOk(env, zvec::Status::InvalidArgument(
-                                "Expected a number for 'logOverdueDays'"));
-          return env.Undefined();
-        }
-      }
-      config.log_config = std::make_shared<zvec::GlobalConfig::FileLogConfig>(
-          log_level, dir, basename, file_size, overdue_days);
+      config.log_config = std::make_shared<zvec::GlobalConfig::FileLogConfig>();
     } else if (log_type == "console") {
       config.log_config =
-          std::make_shared<zvec::GlobalConfig::ConsoleLogConfig>(log_level);
+          std::make_shared<zvec::GlobalConfig::ConsoleLogConfig>();
     } else {
       ThrowIfNotOk(
           env, zvec::Status::InvalidArgument("Invalid value for 'logType'"));
       return env.Undefined();
+    }
+  }
+  if (obj.Has("logLevel")) {
+    if (!obj.Get("logLevel").IsNumber()) {
+      ThrowIfNotOk(env, zvec::Status::InvalidArgument(
+                            "Expected a number for 'logLevel'"));
+      return env.Undefined();
+    }
+    config.log_config->level = static_cast<zvec::GlobalConfig::LogLevel>(
+        obj.Get("logLevel").As<Napi::Number>().Uint32Value());
+  }
+  if (auto file = std::dynamic_pointer_cast<zvec::GlobalConfig::FileLogConfig>(
+          config.log_config)) {
+    if (obj.Has("logDir")) {
+      if (obj.Get("logDir").IsString()) {
+        file->dir = obj.Get("logDir").As<Napi::String>().Utf8Value();
+      } else {
+        ThrowIfNotOk(env, zvec::Status::InvalidArgument(
+                              "Expected a string for 'logDir'"));
+        return env.Undefined();
+      }
+    }
+    if (obj.Has("logBaseName")) {
+      if (obj.Get("logBaseName").IsString()) {
+        file->basename = obj.Get("logBaseName").As<Napi::String>().Utf8Value();
+      } else {
+        ThrowIfNotOk(env, zvec::Status::InvalidArgument(
+                              "Expected a string for 'logBaseName'"));
+        return env.Undefined();
+      }
+    }
+    if (obj.Has("logFileSize")) {
+      if (obj.Get("logFileSize").IsNumber()) {
+        file->file_size =
+            obj.Get("logFileSize").As<Napi::Number>().Uint32Value();
+      } else {
+        ThrowIfNotOk(env, zvec::Status::InvalidArgument(
+                              "Expected a number for 'logFileSize'"));
+        return env.Undefined();
+      }
+    }
+    if (obj.Has("logOverdueDays")) {
+      if (obj.Get("logOverdueDays").IsNumber()) {
+        file->overdue_days =
+            obj.Get("logOverdueDays").As<Napi::Number>().Uint32Value();
+      } else {
+        ThrowIfNotOk(env, zvec::Status::InvalidArgument(
+                              "Expected a number for 'logOverdueDays'"));
+        return env.Undefined();
+      }
     }
   }
 
