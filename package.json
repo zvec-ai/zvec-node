@@ -25,6 +25,7 @@
   "types": "src/index.d.ts",
   "exports": {
     ".": {
+      "typedoc": "./src/index.d.ts",
       "import": {
         "types": "./src/index.d.mts",
         "default": "./src/index.mjs"
@@ -83,6 +84,6 @@
     "ts-node": "^10.9.2",
     "typedoc": "^0.28.20",
     "typedoc-material-theme": "^1.4.1",
-    "typescript": "^5.9.3"
+    "typescript": "~6.0.3"
   }
 }

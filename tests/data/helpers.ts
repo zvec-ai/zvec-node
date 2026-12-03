@@ -23,7 +23,7 @@ const TEST_SCHEMA = {
       indexParams: {
         indexType: ZVecIndexType.IVF,
         metricType: ZVecMetricType.COSINE,
-        efConstruction: 200,
+        nList: 10,
         quantizeType: ZVecQuantizeType.FP16
       }
     },

@@ -1,8 +1,5 @@
 {
   "name": "Zvec Node.js Binding API Reference",
-  "entryPoints": [
-    "./src/index.d.ts"
-  ],
   "entryPointStrategy": "resolve",
   "out": "./docs/",
   "sort": [

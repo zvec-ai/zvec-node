@@ -1,7 +1,7 @@
 #include "params.h"
-#include <algorithm>
 #include <cmath>
 #include <limits>
+#include <utility>
 #include <zvec/core/interface/constants.h>
 #include "types.h"
 
@@ -113,7 +113,7 @@ Napi::Object CreateQuantizerParams(Napi::Env env,
 
 zvec::Result<zvec::FlatIndexParams::OPtr> ParseFlatIndexParams(
     const Napi::Object &obj) {
-  zvec::MetricType metric_type{zvec::MetricType::IP};
+  zvec::MetricType metric_type{zvec::DefaultVectorIndexParams.metric_type()};
   if (obj.Has("metricType")) {
     auto parsed_metric_type = ParseMetricType(obj.Get("metricType"));
     if (parsed_metric_type) {
@@ -123,7 +123,7 @@ zvec::Result<zvec::FlatIndexParams::OPtr> ParseFlatIndexParams(
     }
   }
 
-  zvec::QuantizeType quantize_type{zvec::QuantizeType::UNDEFINED};
+  auto quantize_type = zvec::DefaultVectorIndexParams.quantize_type();
   if (obj.Has("quantizeType")) {
     auto parsed_quantize_type = ParseQuantizeType(obj.Get("quantizeType"));
     if (parsed_quantize_type) {
@@ -158,7 +158,7 @@ Napi::Object CreateFlatIndexParams(Napi::Env env,
 
 zvec::Result<zvec::HnswIndexParams::OPtr> ParseHnswIndexParams(
     const Napi::Object &obj) {
-  zvec::MetricType metric_type{zvec::MetricType::IP};
+  zvec::MetricType metric_type{zvec::DefaultVectorIndexParams.metric_type()};
   if (obj.Has("metricType")) {
     auto parsed_metric_type = ParseMetricType(obj.Get("metricType"));
     if (parsed_metric_type) {
@@ -168,7 +168,7 @@ zvec::Result<zvec::HnswIndexParams::OPtr> ParseHnswIndexParams(
     }
   }
 
-  int m{static_cast<int>(zvec::core_interface::kDefaultHnswNeighborCnt)};
+  int m{static_cast<int>(zvec::core_interface::kDefaultHnswNeighborCount)};
   if (obj.Has("m")) {
     if (obj.Get("m").IsNumber()) {
       m = obj.Get("m").As<Napi::Number>();
@@ -189,7 +189,8 @@ zvec::Result<zvec::HnswIndexParams::OPtr> ParseHnswIndexParams(
     }
   }
 
-  zvec::QuantizeType quantize_type{zvec::QuantizeType::UNDEFINED};
+  const zvec::HnswIndexParams defaults(metric_type);
+  auto quantize_type = defaults.quantize_type();
   if (obj.Has("quantizeType")) {
     auto parsed_quantize_type = ParseQuantizeType(obj.Get("quantizeType"));
     if (parsed_quantize_type) {
@@ -199,7 +200,7 @@ zvec::Result<zvec::HnswIndexParams::OPtr> ParseHnswIndexParams(
     }
   }
 
-  bool use_contiguous_memory{false};
+  bool use_contiguous_memory{defaults.use_contiguous_memory()};
   if (obj.Has("useContiguousMemory")) {
     if (obj.Get("useContiguousMemory").IsBoolean()) {
       use_contiguous_memory =
@@ -239,7 +240,7 @@ Napi::Object CreateHnswIndexParams(Napi::Env env,
 
 zvec::Result<zvec::HnswRabitqIndexParams::OPtr> ParseHnswRabitqIndexParams(
     const Napi::Object &obj) {
-  zvec::MetricType metric_type{zvec::MetricType::IP};
+  zvec::MetricType metric_type{zvec::DefaultVectorIndexParams.metric_type()};
   if (obj.Has("metricType")) {
     auto parsed_metric_type = ParseMetricType(obj.Get("metricType"));
     if (parsed_metric_type) {
@@ -261,7 +262,7 @@ zvec::Result<zvec::HnswRabitqIndexParams::OPtr> ParseHnswRabitqIndexParams(
   }
 
   int num_clusters{
-      static_cast<int>(zvec::core_interface::kDefaultRabitqNumClusters)};
+      static_cast<int>(zvec::core_interface::kDefaultHnswRabitqNumClusters)};
   if (obj.Has("numClusters")) {
     if (obj.Get("numClusters").IsNumber()) {
       num_clusters = obj.Get("numClusters").As<Napi::Number>();
@@ -271,7 +272,7 @@ zvec::Result<zvec::HnswRabitqIndexParams::OPtr> ParseHnswRabitqIndexParams(
     }
   }
 
-  int m{static_cast<int>(zvec::core_interface::kDefaultHnswNeighborCnt)};
+  int m{static_cast<int>(zvec::core_interface::kDefaultHnswNeighborCount)};
   if (obj.Has("m")) {
     if (obj.Get("m").IsNumber()) {
       m = obj.Get("m").As<Napi::Number>();
@@ -292,7 +293,8 @@ zvec::Result<zvec::HnswRabitqIndexParams::OPtr> ParseHnswRabitqIndexParams(
     }
   }
 
-  int sample_count{0};
+  int sample_count{
+      static_cast<int>(zvec::core_interface::kDefaultRabitqSampleCount)};
   if (obj.Has("sampleCount")) {
     if (obj.Get("sampleCount").IsNumber()) {
       sample_count = obj.Get("sampleCount").As<Napi::Number>();
@@ -325,7 +327,7 @@ Napi::Object CreateHnswRabitqIndexParams(Napi::Env env,
 
 zvec::Result<zvec::IVFIndexParams::OPtr> ParseIVFIndexParams(
     const Napi::Object &obj) {
-  zvec::MetricType metric_type{zvec::MetricType::IP};
+  zvec::MetricType metric_type{zvec::DefaultVectorIndexParams.metric_type()};
   if (obj.Has("metricType")) {
     auto parsed_metric_type = ParseMetricType(obj.Get("metricType"));
     if (parsed_metric_type) {
@@ -335,7 +337,7 @@ zvec::Result<zvec::IVFIndexParams::OPtr> ParseIVFIndexParams(
     }
   }
 
-  int n_list{10};
+  int n_list{static_cast<int>(zvec::core_interface::kDefaultIvfNumLists)};
   if (obj.Has("nList")) {
     if (obj.Get("nList").IsNumber()) {
       n_list = obj.Get("nList").As<Napi::Number>();
@@ -345,7 +347,7 @@ zvec::Result<zvec::IVFIndexParams::OPtr> ParseIVFIndexParams(
     }
   }
 
-  int n_iters{10};
+  int n_iters{static_cast<int>(zvec::core_interface::kDefaultIvfNumIterations)};
   if (obj.Has("nIters")) {
     if (obj.Get("nIters").IsNumber()) {
       n_iters = obj.Get("nIters").As<Napi::Number>();
@@ -355,9 +357,9 @@ zvec::Result<zvec::IVFIndexParams::OPtr> ParseIVFIndexParams(
     }
   }
 
-  bool use_soar{false};
+  const bool use_soar{zvec::core_interface::kDefaultIvfUseSoar};
 
-  zvec::QuantizeType quantize_type{zvec::QuantizeType::UNDEFINED};
+  auto quantize_type = zvec::IVFIndexParams(metric_type).quantize_type();
   if (obj.Has("quantizeType")) {
     auto parsed_quantize_type = ParseQuantizeType(obj.Get("quantizeType"));
     if (parsed_quantize_type) {
@@ -395,7 +397,7 @@ Napi::Object CreateIVFIndexParams(Napi::Env env,
 
 zvec::Result<zvec::IvfRabitqIndexParams::OPtr> ParseIvfRabitqIndexParams(
     const Napi::Object &obj) {
-  zvec::MetricType metric_type{zvec::MetricType::IP};
+  zvec::MetricType metric_type{zvec::DefaultVectorIndexParams.metric_type()};
   if (obj.Has("metricType")) {
     auto parsed_metric_type = ParseMetricType(obj.Get("metricType"));
     if (!parsed_metric_type) {
@@ -404,7 +406,7 @@ zvec::Result<zvec::IvfRabitqIndexParams::OPtr> ParseIvfRabitqIndexParams(
     metric_type = parsed_metric_type.value();
   }
 
-  int n_list{static_cast<int>(zvec::core_interface::kDefaultIvfRabitqNlist)};
+  int n_list{static_cast<int>(zvec::core_interface::kDefaultIvfRabitqNumLists)};
   if (obj.Has("nList")) {
     if (!obj.Get("nList").IsNumber()) {
       return tl::make_unexpected(
@@ -423,7 +425,8 @@ zvec::Result<zvec::IvfRabitqIndexParams::OPtr> ParseIvfRabitqIndexParams(
     total_bits = obj.Get("totalBits").As<Napi::Number>().Int32Value();
   }
 
-  int sample_count{0};
+  int sample_count{
+      static_cast<int>(zvec::core_interface::kDefaultRabitqSampleCount)};
   if (obj.Has("sampleCount")) {
     if (!obj.Get("sampleCount").IsNumber()) {
       return tl::make_unexpected(
@@ -454,7 +457,7 @@ Napi::Object CreateIvfRabitqIndexParams(Napi::Env env,
 
 zvec::Result<zvec::DiskAnnIndexParams::OPtr> ParseDiskAnnIndexParams(
     const Napi::Object &obj) {
-  zvec::MetricType metric_type{zvec::MetricType::IP};
+  zvec::MetricType metric_type{zvec::DefaultVectorIndexParams.metric_type()};
   if (obj.Has("metricType")) {
     auto parsed_metric_type = ParseMetricType(obj.Get("metricType"));
     if (parsed_metric_type) {
@@ -475,7 +478,8 @@ zvec::Result<zvec::DiskAnnIndexParams::OPtr> ParseDiskAnnIndexParams(
     }
   }
 
-  int list_size{50};
+  int list_size{
+      static_cast<int>(zvec::core_interface::kDefaultDiskAnnBuildListSize)};
   if (obj.Has("listSize")) {
     if (obj.Get("listSize").IsNumber()) {
       list_size = obj.Get("listSize").As<Napi::Number>().Int32Value();
@@ -485,7 +489,8 @@ zvec::Result<zvec::DiskAnnIndexParams::OPtr> ParseDiskAnnIndexParams(
     }
   }
 
-  int pq_chunk_num{0};
+  int pq_chunk_num{
+      static_cast<int>(zvec::core_interface::kDefaultDiskAnnPqNumChunks)};
   if (obj.Has("pqChunkNum")) {
     if (obj.Get("pqChunkNum").IsNumber()) {
       pq_chunk_num = obj.Get("pqChunkNum").As<Napi::Number>().Int32Value();
@@ -495,7 +500,7 @@ zvec::Result<zvec::DiskAnnIndexParams::OPtr> ParseDiskAnnIndexParams(
     }
   }
 
-  zvec::QuantizeType quantize_type{zvec::QuantizeType::UNDEFINED};
+  auto quantize_type = zvec::DiskAnnIndexParams(metric_type).quantize_type();
   if (obj.Has("quantizeType")) {
     auto parsed_quantize_type = ParseQuantizeType(obj.Get("quantizeType"));
     if (parsed_quantize_type) {
@@ -536,7 +541,8 @@ Napi::Object CreateDiskAnnIndexParams(Napi::Env env,
 
 zvec::Result<zvec::InvertIndexParams::OPtr> ParseInvertIndexParams(
     const Napi::Object &obj) {
-  bool enable_range_optimization{true};
+  const zvec::InvertIndexParams defaults;
+  bool enable_range_optimization{defaults.enable_range_optimization()};
   if (obj.Has("enableRangeOptimization")) {
     if (!obj.Get("enableRangeOptimization").IsBoolean()) {
       return tl::make_unexpected(zvec::Status::InvalidArgument(
@@ -546,7 +552,7 @@ zvec::Result<zvec::InvertIndexParams::OPtr> ParseInvertIndexParams(
         obj.Get("enableRangeOptimization").As<Napi::Boolean>();
   }
 
-  bool enable_extended_wildcard{false};
+  bool enable_extended_wildcard{defaults.enable_extended_wildcard()};
   if (obj.Has("enableExtendedWildcard")) {
     if (!obj.Get("enableExtendedWildcard").IsBoolean()) {
       return tl::make_unexpected(zvec::Status::InvalidArgument(
@@ -576,23 +582,23 @@ Napi::Object CreateInvertIndexParams(Napi::Env env,
 
 zvec::Result<std::shared_ptr<zvec::FtsIndexParams>> ParseFtsIndexParams(
     const Napi::Object &obj) {
-  std::string tokenizer_name{"standard"};
+  auto params = std::make_shared<zvec::FtsIndexParams>();
   if (obj.Has("tokenizerName")) {
     if (obj.Get("tokenizerName").IsString()) {
-      tokenizer_name = obj.Get("tokenizerName").As<Napi::String>().Utf8Value();
+      params->set_tokenizer_name(
+          obj.Get("tokenizerName").As<Napi::String>().Utf8Value());
     } else {
       return tl::make_unexpected(zvec::Status::InvalidArgument(
           "Expected a string for 'tokenizerName'"));
     }
   }
 
-  std::vector<std::string> filters{"lowercase"};
   if (obj.Has("filters")) {
     if (!obj.Get("filters").IsArray()) {
       return tl::make_unexpected(zvec::Status::InvalidArgument(
           "Expected an array of strings for 'filters'"));
     }
-    filters.clear();
+    std::vector<std::string> filters;
     Napi::Array array = obj.Get("filters").As<Napi::Array>();
     for (uint32_t i = 0; i < array.Length(); i++) {
       auto item = array.Get(i);
@@ -602,20 +608,20 @@ zvec::Result<std::shared_ptr<zvec::FtsIndexParams>> ParseFtsIndexParams(
       }
       filters.emplace_back(item.As<Napi::String>().Utf8Value());
     }
+    params->set_filters(std::move(filters));
   }
 
-  std::string extra_params{};
   if (obj.Has("extraParams")) {
     if (obj.Get("extraParams").IsString()) {
-      extra_params = obj.Get("extraParams").As<Napi::String>().Utf8Value();
+      params->set_extra_params(
+          obj.Get("extraParams").As<Napi::String>().Utf8Value());
     } else {
       return tl::make_unexpected(
           zvec::Status::InvalidArgument("Expected a string for 'extraParams'"));
     }
   }
 
-  return std::make_shared<zvec::FtsIndexParams>(tokenizer_name, filters,
-                                                extra_params);
+  return params;
 }
 
 
@@ -1007,15 +1013,16 @@ zvec::Result<zvec::reranker::RerankParams> ParseRerankParams(
   std::string type = obj.Get("type").As<Napi::String>().Utf8Value();
 
   if (type == "rrf") {
-    int rank_constant{60};
+    zvec::reranker::RrfParams params{};
     if (obj.Has("rankConstant")) {
       if (!obj.Get("rankConstant").IsNumber()) {
         return tl::make_unexpected(zvec::Status::InvalidArgument(
             "Expected a number for 'rankConstant' in 'rerank'"));
       }
-      rank_constant = obj.Get("rankConstant").As<Napi::Number>().Int32Value();
+      params.rank_constant =
+          obj.Get("rankConstant").As<Napi::Number>().Int32Value();
     }
-    return zvec::reranker::RrfParams{rank_constant};
+    return params;
   }
 
   if (type == "weighted") {
@@ -1068,7 +1075,6 @@ zvec::Result<zvec::SearchQuery> ParseSearchQuery(
   }
 
   zvec::SearchQuery query{};
-  query.topk_ = 10;
   auto obj = value.As<Napi::Object>();
 
   if (obj.Has("topk")) {
@@ -1104,7 +1110,6 @@ zvec::Result<zvec::MultiQuery> ParseMultiQuery(
   }
 
   zvec::MultiQuery query{};
-  query.topk = 10;
   auto obj = value.As<Napi::Object>();
 
   if (obj.Has("topk")) {
@@ -1126,7 +1131,6 @@ zvec::Result<zvec::MultiQuery> ParseMultiQuery(
         "Expected an array of sub-queries for 'queries'"));
   }
 
-  const int default_num_candidates = std::max(query.topk, 10);
   const auto parse_sub_query =
       [&](const Napi::Value &sub_query_value,
           uint32_t index) -> zvec::Result<zvec::SubQuery> {
@@ -1142,7 +1146,6 @@ zvec::Result<zvec::MultiQuery> ParseMultiQuery(
     }
     zvec::SubQuery sub_query{};
     sub_query.target_ = std::move(parsed_target.value());
-    sub_query.num_candidates_ = default_num_candidates;
     if (sub_query_obj.Has("numCandidates")) {
       if (sub_query_obj.Get("numCandidates").IsNumber()) {
         sub_query.num_candidates_ =
@@ -1174,8 +1177,6 @@ zvec::Result<zvec::MultiQuery> ParseMultiQuery(
     } else {
       return tl::make_unexpected(rerank.error());
     }
-  } else {
-    query.rerank = zvec::reranker::RrfParams{60};
   }
 
   return query;
@@ -1251,13 +1252,14 @@ zvec::Result<zvec::GroupByVectorQuery> ParseGroupByQuery(
     return static_cast<uint32_t>(number);
   };
 
-  auto group_count = parse_positive_uint32("groupCount", 2);
+  auto group_count = parse_positive_uint32("groupCount", query.group_count_);
   if (!group_count) {
     return tl::make_unexpected(group_count.error());
   }
   query.group_count_ = group_count.value();
 
-  auto topk_per_group = parse_positive_uint32("topkPerGroup", 3);
+  auto topk_per_group =
+      parse_positive_uint32("topkPerGroup", query.topk_per_group_);
   if (!topk_per_group) {
     return tl::make_unexpected(topk_per_group.error());
   }
@@ -1336,7 +1338,7 @@ zvec::Result<zvec::HnswQueryParams::Ptr> ParseHnswQueryParams(
     }
   }
 
-  float radius{0.0f};
+  float radius{zvec::core_interface::kDefaultQueryRadius};
   if (obj.Has("radius")) {
     if (obj.Get("radius").IsNumber()) {
       radius = obj.Get("radius").As<Napi::Number>().FloatValue();
@@ -1346,7 +1348,7 @@ zvec::Result<zvec::HnswQueryParams::Ptr> ParseHnswQueryParams(
     }
   }
 
-  bool is_linear{false};
+  bool is_linear{zvec::core_interface::kDefaultQueryIsLinear};
   if (obj.Has("isLinear")) {
     if (obj.Get("isLinear").IsBoolean()) {
       is_linear = obj.Get("isLinear").As<Napi::Boolean>().Value();
@@ -1356,7 +1358,7 @@ zvec::Result<zvec::HnswQueryParams::Ptr> ParseHnswQueryParams(
     }
   }
 
-  bool is_using_refiner{false};
+  bool is_using_refiner{zvec::HnswQueryParams{}.is_using_refiner()};
   if (obj.Has("isUsingRefiner")) {
     if (obj.Get("isUsingRefiner").IsBoolean()) {
       is_using_refiner = obj.Get("isUsingRefiner").As<Napi::Boolean>().Value();
@@ -1366,7 +1368,7 @@ zvec::Result<zvec::HnswQueryParams::Ptr> ParseHnswQueryParams(
     }
   }
 
-  float scale_factor{0.0f};
+  float scale_factor{zvec::core_interface::kDefaultHnswRefineScaleFactor};
   if (obj.Has("scaleFactor")) {
     if (!obj.Get("scaleFactor").IsNumber()) {
       return tl::make_unexpected(
@@ -1394,7 +1396,7 @@ zvec::Result<zvec::HnswRabitqQueryParams::Ptr> ParseHnswRabitqQueryParams(
     }
   }
 
-  float radius{0.0f};
+  float radius{zvec::core_interface::kDefaultQueryRadius};
   if (obj.Has("radius")) {
     if (obj.Get("radius").IsNumber()) {
       radius = obj.Get("radius").As<Napi::Number>().FloatValue();
@@ -1404,7 +1406,7 @@ zvec::Result<zvec::HnswRabitqQueryParams::Ptr> ParseHnswRabitqQueryParams(
     }
   }
 
-  bool is_linear{false};
+  bool is_linear{zvec::core_interface::kDefaultQueryIsLinear};
   if (obj.Has("isLinear")) {
     if (obj.Get("isLinear").IsBoolean()) {
       is_linear = obj.Get("isLinear").As<Napi::Boolean>().Value();
@@ -1414,7 +1416,7 @@ zvec::Result<zvec::HnswRabitqQueryParams::Ptr> ParseHnswRabitqQueryParams(
     }
   }
 
-  bool is_using_refiner{false};
+  bool is_using_refiner{zvec::HnswRabitqQueryParams{}.is_using_refiner()};
   if (obj.Has("isUsingRefiner")) {
     if (obj.Get("isUsingRefiner").IsBoolean()) {
       is_using_refiner = obj.Get("isUsingRefiner").As<Napi::Boolean>().Value();
@@ -1424,7 +1426,7 @@ zvec::Result<zvec::HnswRabitqQueryParams::Ptr> ParseHnswRabitqQueryParams(
     }
   }
 
-  float scale_factor{0.0f};
+  float scale_factor{zvec::core_interface::kDefaultHnswRabitqRefineScaleFactor};
   if (obj.Has("scaleFactor")) {
     if (!obj.Get("scaleFactor").IsNumber()) {
       return tl::make_unexpected(
@@ -1440,7 +1442,7 @@ zvec::Result<zvec::HnswRabitqQueryParams::Ptr> ParseHnswRabitqQueryParams(
 
 zvec::Result<zvec::IVFQueryParams::Ptr> ParseIVFQueryParams(
     const Napi::Object &obj) {
-  int nprobe{10};
+  int nprobe{static_cast<int>(zvec::core_interface::kDefaultIvfNumProbes)};
   if (obj.Has("nprobe")) {
     if (obj.Get("nprobe").IsNumber()) {
       nprobe = obj.Get("nprobe").As<Napi::Number>().Int32Value();
@@ -1450,7 +1452,7 @@ zvec::Result<zvec::IVFQueryParams::Ptr> ParseIVFQueryParams(
     }
   }
 
-  float radius{0.0f};
+  float radius{zvec::core_interface::kDefaultQueryRadius};
   if (obj.Has("radius")) {
     if (obj.Get("radius").IsNumber()) {
       radius = obj.Get("radius").As<Napi::Number>().FloatValue();
@@ -1460,7 +1462,7 @@ zvec::Result<zvec::IVFQueryParams::Ptr> ParseIVFQueryParams(
     }
   }
 
-  bool is_linear{false};
+  bool is_linear{zvec::core_interface::kDefaultQueryIsLinear};
   if (obj.Has("isLinear")) {
     if (obj.Get("isLinear").IsBoolean()) {
       is_linear = obj.Get("isLinear").As<Napi::Boolean>().Value();
@@ -1470,7 +1472,7 @@ zvec::Result<zvec::IVFQueryParams::Ptr> ParseIVFQueryParams(
     }
   }
 
-  bool is_using_refiner{false};
+  bool is_using_refiner{zvec::IVFQueryParams{}.is_using_refiner()};
   if (obj.Has("isUsingRefiner")) {
     if (obj.Get("isUsingRefiner").IsBoolean()) {
       is_using_refiner = obj.Get("isUsingRefiner").As<Napi::Boolean>().Value();
@@ -1480,7 +1482,7 @@ zvec::Result<zvec::IVFQueryParams::Ptr> ParseIVFQueryParams(
     }
   }
 
-  float scale_factor{10.0f};
+  float scale_factor{zvec::core_interface::kDefaultIvfRefineScaleFactor};
   if (obj.Has("scaleFactor")) {
     if (!obj.Get("scaleFactor").IsNumber()) {
       return tl::make_unexpected(
@@ -1499,7 +1501,8 @@ zvec::Result<zvec::IVFQueryParams::Ptr> ParseIVFQueryParams(
 
 zvec::Result<zvec::IvfRabitqQueryParams::Ptr> ParseIvfRabitqQueryParams(
     const Napi::Object &obj) {
-  int nprobe{static_cast<int>(zvec::core_interface::kDefaultIvfRabitqNprobe)};
+  int nprobe{
+      static_cast<int>(zvec::core_interface::kDefaultIvfRabitqNumProbes)};
   if (obj.Has("nprobe")) {
     if (!obj.Get("nprobe").IsNumber()) {
       return tl::make_unexpected(
@@ -1508,7 +1511,7 @@ zvec::Result<zvec::IvfRabitqQueryParams::Ptr> ParseIvfRabitqQueryParams(
     nprobe = obj.Get("nprobe").As<Napi::Number>().Int32Value();
   }
 
-  float radius{0.0f};
+  float radius{zvec::core_interface::kDefaultQueryRadius};
   if (obj.Has("radius")) {
     if (!obj.Get("radius").IsNumber()) {
       return tl::make_unexpected(
@@ -1517,7 +1520,7 @@ zvec::Result<zvec::IvfRabitqQueryParams::Ptr> ParseIvfRabitqQueryParams(
     radius = obj.Get("radius").As<Napi::Number>().FloatValue();
   }
 
-  bool is_linear{false};
+  bool is_linear{zvec::core_interface::kDefaultQueryIsLinear};
   if (obj.Has("isLinear")) {
     if (!obj.Get("isLinear").IsBoolean()) {
       return tl::make_unexpected(
@@ -1526,7 +1529,7 @@ zvec::Result<zvec::IvfRabitqQueryParams::Ptr> ParseIvfRabitqQueryParams(
     is_linear = obj.Get("isLinear").As<Napi::Boolean>().Value();
   }
 
-  bool is_using_refiner{false};
+  bool is_using_refiner{zvec::IvfRabitqQueryParams{}.is_using_refiner()};
   if (obj.Has("isUsingRefiner")) {
     if (!obj.Get("isUsingRefiner").IsBoolean()) {
       return tl::make_unexpected(zvec::Status::InvalidArgument(
@@ -1535,7 +1538,7 @@ zvec::Result<zvec::IvfRabitqQueryParams::Ptr> ParseIvfRabitqQueryParams(
     is_using_refiner = obj.Get("isUsingRefiner").As<Napi::Boolean>().Value();
   }
 
-  float scale_factor{10.0f};
+  float scale_factor{zvec::core_interface::kDefaultIvfRabitqRefineScaleFactor};
   if (obj.Has("scaleFactor")) {
     if (!obj.Get("scaleFactor").IsNumber()) {
       return tl::make_unexpected(
@@ -1551,7 +1554,8 @@ zvec::Result<zvec::IvfRabitqQueryParams::Ptr> ParseIvfRabitqQueryParams(
 
 zvec::Result<zvec::DiskAnnQueryParams::Ptr> ParseDiskAnnQueryParams(
     const Napi::Object &obj) {
-  int list_size{300};
+  int list_size{
+      static_cast<int>(zvec::core_interface::kDefaultDiskAnnSearchListSize)};
   if (obj.Has("listSize")) {
     if (obj.Get("listSize").IsNumber()) {
       list_size = obj.Get("listSize").As<Napi::Number>().Int32Value();
@@ -1561,7 +1565,7 @@ zvec::Result<zvec::DiskAnnQueryParams::Ptr> ParseDiskAnnQueryParams(
     }
   }
 
-  float radius{0.0f};
+  float radius{zvec::core_interface::kDefaultQueryRadius};
   if (obj.Has("radius")) {
     if (!obj.Get("radius").IsNumber()) {
       return tl::make_unexpected(
@@ -1570,7 +1574,7 @@ zvec::Result<zvec::DiskAnnQueryParams::Ptr> ParseDiskAnnQueryParams(
     radius = obj.Get("radius").As<Napi::Number>().FloatValue();
   }
 
-  bool is_linear{false};
+  bool is_linear{zvec::core_interface::kDefaultQueryIsLinear};
   if (obj.Has("isLinear")) {
     if (!obj.Get("isLinear").IsBoolean()) {
       return tl::make_unexpected(
@@ -1579,7 +1583,7 @@ zvec::Result<zvec::DiskAnnQueryParams::Ptr> ParseDiskAnnQueryParams(
     is_linear = obj.Get("isLinear").As<Napi::Boolean>().Value();
   }
 
-  bool is_using_refiner{false};
+  bool is_using_refiner{zvec::DiskAnnQueryParams{}.is_using_refiner()};
   if (obj.Has("isUsingRefiner")) {
     if (!obj.Get("isUsingRefiner").IsBoolean()) {
       return tl::make_unexpected(zvec::Status::InvalidArgument(
@@ -1614,27 +1618,26 @@ zvec::Result<zvec::FtsQueryParams::Ptr> ParseFtsQueryParams(
 
 zvec::Result<zvec::CollectionOptions> ParseCollectionOptions(
     const Napi::Object &obj) {
-  bool read_only{false};
+  zvec::CollectionOptions options{};
   if (obj.Has("readOnly")) {
     if (obj.Get("readOnly").IsBoolean()) {
-      read_only = obj.Get("readOnly").As<Napi::Boolean>();
+      options.read_only_ = obj.Get("readOnly").As<Napi::Boolean>();
     } else {
       return tl::make_unexpected(
           zvec::Status::InvalidArgument("Expected a boolean for 'readOnly'"));
     }
   }
 
-  bool enable_mmap{true};
   if (obj.Has("enableMMAP")) {
     if (obj.Get("enableMMAP").IsBoolean()) {
-      enable_mmap = obj.Get("enableMMAP").As<Napi::Boolean>();
+      options.enable_mmap_ = obj.Get("enableMMAP").As<Napi::Boolean>();
     } else {
       return tl::make_unexpected(
           zvec::Status::InvalidArgument("Expected a boolean for 'enableMMAP'"));
     }
   }
 
-  return zvec::CollectionOptions{read_only, enable_mmap};
+  return options;
 }
 
 
@@ -1692,65 +1695,69 @@ zvec::Result<zvec::IteratorOptions> ParseIteratorOptions(
 
 zvec::Result<zvec::AddColumnOptions> ParseAddColumnOptions(
     const Napi::Object &obj) {
-  int concurrency{0};
+  zvec::AddColumnOptions options{};
   if (obj.Has("concurrency")) {
     if (obj.Get("concurrency").IsNumber()) {
-      concurrency = obj.Get("concurrency").As<Napi::Number>().Int32Value();
+      options.concurrency_ =
+          obj.Get("concurrency").As<Napi::Number>().Int32Value();
     } else {
       return tl::make_unexpected(
           zvec::Status::InvalidArgument("Expected a number for 'concurrency'"));
     }
   }
 
-  return zvec::AddColumnOptions{concurrency};
+  return options;
 }
 
 
 zvec::Result<zvec::AlterColumnOptions> ParseAlterColumnOptions(
     const Napi::Object &obj) {
-  int concurrency{0};
+  zvec::AlterColumnOptions options{};
   if (obj.Has("concurrency")) {
     if (obj.Get("concurrency").IsNumber()) {
-      concurrency = obj.Get("concurrency").As<Napi::Number>().Int32Value();
+      options.concurrency_ =
+          obj.Get("concurrency").As<Napi::Number>().Int32Value();
     } else {
       return tl::make_unexpected(
           zvec::Status::InvalidArgument("Expected a number for 'concurrency'"));
     }
   }
 
-  return zvec::AlterColumnOptions{concurrency};
+  return options;
 }
 
 
 zvec::Result<zvec::CreateIndexOptions> ParseCreateIndexOptions(
     const Napi::Object &obj) {
-  int concurrency{0};
+  zvec::CreateIndexOptions options{};
   if (obj.Has("concurrency")) {
     if (obj.Get("concurrency").IsNumber()) {
-      concurrency = obj.Get("concurrency").As<Napi::Number>().Int32Value();
+      options.concurrency_ =
+          obj.Get("concurrency").As<Napi::Number>().Int32Value();
     } else {
       return tl::make_unexpected(
           zvec::Status::InvalidArgument("Expected a number for 'concurrency'"));
     }
   }
 
-  return zvec::CreateIndexOptions{concurrency};
+  return options;
 }
 
 
 zvec::Result<zvec::OptimizeOptions> ParseOptimizeOptions(
     const Napi::Object &obj) {
-  int concurrency{0};
+  zvec::OptimizeOptions options{};
   if (obj.Has("concurrency")) {
     if (obj.Get("concurrency").IsNumber()) {
-      concurrency = obj.Get("concurrency").As<Napi::Number>().Int32Value();
+      options.concurrency_ =
+          obj.Get("concurrency").As<Napi::Number>().Int32Value();
     } else {
       return tl::make_unexpected(
           zvec::Status::InvalidArgument("Expected a number for 'concurrency'"));
     }
   }
 
-  return zvec::OptimizeOptions{concurrency};
+  return options;
 }
 
 
