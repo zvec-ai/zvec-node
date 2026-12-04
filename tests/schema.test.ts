@@ -346,7 +346,7 @@ describe('CollectionSchema', () => {
     });
 
     const params = schema.vector('vector').indexParams as ZVecHnswIndexParams;
-    expect(params.quantizerParams).toEqual({ enableRotate: true });
+    expect(params.quantizerParams?.enableRotate).toBe(true);
   });
 
 

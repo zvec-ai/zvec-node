@@ -605,8 +605,7 @@ export interface ZVecFtsIndexParams extends ZVecIndexParams {
   readonly tokenizerName?: string;
 
   /**
-   * Token filters. Supported values include `lowercase`, `ascii_folding`,
-   * and `stemmer`.
+   * Available filters are `code`, `lowercase`, `ascii_folding`, and `stemmer`.
    * @default ["lowercase"]
    */
   readonly filters?: string[];
@@ -769,7 +768,7 @@ export interface ZVecDiskAnnQueryParams extends ZVecVectorQueryParams {
   readonly listSize?: number;
 
   /**
-   * DiskANN refinement multiplier. The Node binding uses the engine default.
+   * Candidate multiplier when refinement is enabled. Must be finite and nonnegative.
    * @default 10
    */
   readonly scaleFactor?: number;

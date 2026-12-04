@@ -77,6 +77,27 @@ Napi::Object CreateIndexParams(Napi::Env env, zvec::IndexParams::Ptr params) {
 }
 
 
+template <typename Integer>
+static zvec::Result<Integer> ParseQuantizerInteger(const Napi::Value &value,
+                                                   const char *key) {
+  if (!value.IsNumber()) {
+    return tl::make_unexpected(zvec::Status::InvalidArgument(
+        "Expected a number for '", key, "' in 'quantizerParams'"));
+  }
+
+  const double number = value.As<Napi::Number>().DoubleValue();
+  const auto min = std::numeric_limits<Integer>::lowest();
+  const auto max = std::numeric_limits<Integer>::max();
+  if (!std::isfinite(number) || std::trunc(number) != number || number < min ||
+      number > max) {
+    return tl::make_unexpected(zvec::Status::InvalidArgument(
+        "Expected an integer in [", min, ", ", max, "] for '", key,
+        "' in 'quantizerParams'"));
+  }
+  return static_cast<Integer>(number);
+}
+
+
 zvec::Result<zvec::QuantizerParam> ParseQuantizerParams(
     const Napi::Object &obj) {
   zvec::QuantizerParam params{};
@@ -92,12 +113,62 @@ zvec::Result<zvec::QuantizerParam> ParseQuantizerParams(
 
   auto quantizer_obj = value.As<Napi::Object>();
   if (quantizer_obj.Has("enableRotate")) {
-    if (!quantizer_obj.Get("enableRotate").IsBoolean()) {
+    const auto rotate = quantizer_obj.Get("enableRotate");
+    if (!rotate.IsBoolean()) {
       return tl::make_unexpected(zvec::Status::InvalidArgument(
           "Expected a boolean for 'enableRotate' in 'quantizerParams'"));
     }
-    params.set_enable_rotate(
-        quantizer_obj.Get("enableRotate").As<Napi::Boolean>().Value());
+    params.set_enable_rotate(rotate.As<Napi::Boolean>().Value());
+  }
+  if (const auto field = quantizer_obj.Get("numChunk"); !field.IsUndefined()) {
+    auto num_chunk = ParseQuantizerInteger<int>(field, "numChunk");
+    if (!num_chunk) return tl::make_unexpected(num_chunk.error());
+    params.set_num_chunk(num_chunk.value());
+  }
+  if (const auto field = quantizer_obj.Get("numBits"); !field.IsUndefined()) {
+    auto num_bits = ParseQuantizerInteger<int>(field, "numBits");
+    if (!num_bits) return tl::make_unexpected(num_bits.error());
+    params.set_num_bits(num_bits.value());
+  }
+  if (const auto fast_scan = quantizer_obj.Get("fastScan");
+      !fast_scan.IsUndefined()) {
+    if (!fast_scan.IsBoolean()) {
+      return tl::make_unexpected(zvec::Status::InvalidArgument(
+          "Expected a boolean for 'fastScan' in 'quantizerParams'"));
+    }
+    params.set_fast_scan(fast_scan.As<Napi::Boolean>().Value());
+  }
+  if (const auto field = quantizer_obj.Get("opqIter"); !field.IsUndefined()) {
+    auto opq_iter = ParseQuantizerInteger<uint32_t>(field, "opqIter");
+    if (!opq_iter) return tl::make_unexpected(opq_iter.error());
+    params.set_opq_iter(opq_iter.value());
+  }
+  if (const auto field = quantizer_obj.Get("opqPqIter"); !field.IsUndefined()) {
+    auto opq_pq_iter = ParseQuantizerInteger<uint32_t>(field, "opqPqIter");
+    if (!opq_pq_iter) return tl::make_unexpected(opq_pq_iter.error());
+    params.set_opq_pq_iter(opq_pq_iter.value());
+  }
+  if (const auto field = quantizer_obj.Get("totalBits"); !field.IsUndefined()) {
+    auto total_bits = ParseQuantizerInteger<int>(field, "totalBits");
+    if (!total_bits) return tl::make_unexpected(total_bits.error());
+    params.set_total_bits(total_bits.value());
+  }
+  if (const auto field = quantizer_obj.Get("numClusters");
+      !field.IsUndefined()) {
+    auto clusters = ParseQuantizerInteger<int>(field, "numClusters");
+    if (!clusters) return tl::make_unexpected(clusters.error());
+    params.set_num_clusters(clusters.value());
+  }
+  if (const auto field = quantizer_obj.Get("sampleCount");
+      !field.IsUndefined()) {
+    auto samples = ParseQuantizerInteger<int>(field, "sampleCount");
+    if (!samples) return tl::make_unexpected(samples.error());
+    params.set_sample_count(samples.value());
+  }
+  if (const auto field = quantizer_obj.Get("nIters"); !field.IsUndefined()) {
+    auto iters = ParseQuantizerInteger<int>(field, "nIters");
+    if (!iters) return tl::make_unexpected(iters.error());
+    params.set_n_iters(iters.value());
   }
   return params;
 }
@@ -107,6 +178,15 @@ Napi::Object CreateQuantizerParams(Napi::Env env,
                                    const zvec::QuantizerParam &params) {
   auto obj = Napi::Object::New(env);
   obj.Set("enableRotate", params.enable_rotate());
+  obj.Set("numChunk", params.num_chunk());
+  obj.Set("numBits", params.num_bits());
+  obj.Set("fastScan", params.fast_scan());
+  obj.Set("opqIter", params.opq_iter());
+  obj.Set("opqPqIter", params.opq_pq_iter());
+  obj.Set("totalBits", params.total_bits());
+  obj.Set("numClusters", params.num_clusters());
+  obj.Set("sampleCount", params.sample_count());
+  obj.Set("nIters", params.n_iters());
   return obj;
 }
 
@@ -1596,6 +1676,14 @@ zvec::Result<zvec::DiskAnnQueryParams::Ptr> ParseDiskAnnQueryParams(
   params->set_radius(radius);
   params->set_is_linear(is_linear);
   params->set_is_using_refiner(is_using_refiner);
+  const auto scale_factor = obj.Get("scaleFactor");
+  if (!scale_factor.IsUndefined()) {
+    if (!scale_factor.IsNumber()) {
+      return tl::make_unexpected(
+          zvec::Status::InvalidArgument("Expected a number for 'scaleFactor'"));
+    }
+    params->set_scale_factor(scale_factor.As<Napi::Number>().FloatValue());
+  }
   return params;
 }
 
