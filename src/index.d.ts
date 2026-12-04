@@ -267,7 +267,7 @@ export interface ZVecIndexParams {
  */
 export interface ZVecQuantizerParams {
   /**
-   * Random rotation for INT8/INT4, OPQ rotation for PQ. Must be false for RaBitQ.
+   * Enable random rotation for INT8/INT4 or OPQ rotation for PQ.
    * @default false
    */
   readonly enableRotate?: boolean;
@@ -301,30 +301,6 @@ export interface ZVecQuantizerParams {
    * @default 4
    */
   readonly opqPqIter?: number;
-
-  /**
-   * RaBitQ bits per dimension (1–9).
-   * @default 7
-   */
-  readonly totalBits?: number;
-
-  /**
-   * RaBitQ training clusters (1–65,536).
-   * @default 16
-   */
-  readonly numClusters?: number;
-
-  /**
-   * RaBitQ training samples. Zero selects the count automatically.
-   * @default 0
-   */
-  readonly sampleCount?: number;
-
-  /**
-   * RaBitQ training iterations, independent of IVF training.
-   * @default 20
-   */
-  readonly nIters?: number;
 }
 
 

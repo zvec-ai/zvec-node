@@ -148,28 +148,6 @@ zvec::Result<zvec::QuantizerParam> ParseQuantizerParams(
     if (!opq_pq_iter) return tl::make_unexpected(opq_pq_iter.error());
     params.set_opq_pq_iter(opq_pq_iter.value());
   }
-  if (const auto field = quantizer_obj.Get("totalBits"); !field.IsUndefined()) {
-    auto total_bits = ParseQuantizerInteger<int>(field, "totalBits");
-    if (!total_bits) return tl::make_unexpected(total_bits.error());
-    params.set_total_bits(total_bits.value());
-  }
-  if (const auto field = quantizer_obj.Get("numClusters");
-      !field.IsUndefined()) {
-    auto clusters = ParseQuantizerInteger<int>(field, "numClusters");
-    if (!clusters) return tl::make_unexpected(clusters.error());
-    params.set_num_clusters(clusters.value());
-  }
-  if (const auto field = quantizer_obj.Get("sampleCount");
-      !field.IsUndefined()) {
-    auto samples = ParseQuantizerInteger<int>(field, "sampleCount");
-    if (!samples) return tl::make_unexpected(samples.error());
-    params.set_sample_count(samples.value());
-  }
-  if (const auto field = quantizer_obj.Get("nIters"); !field.IsUndefined()) {
-    auto iters = ParseQuantizerInteger<int>(field, "nIters");
-    if (!iters) return tl::make_unexpected(iters.error());
-    params.set_n_iters(iters.value());
-  }
   return params;
 }
 
@@ -183,10 +161,6 @@ Napi::Object CreateQuantizerParams(Napi::Env env,
   obj.Set("fastScan", params.fast_scan());
   obj.Set("opqIter", params.opq_iter());
   obj.Set("opqPqIter", params.opq_pq_iter());
-  obj.Set("totalBits", params.total_bits());
-  obj.Set("numClusters", params.num_clusters());
-  obj.Set("sampleCount", params.sample_count());
-  obj.Set("nIters", params.n_iters());
   return obj;
 }
 
