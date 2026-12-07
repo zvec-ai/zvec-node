@@ -157,6 +157,8 @@ Napi::Object CollectionSchema::Init(Napi::Env env, Napi::Object exports,
       env, "CollectionSchema",
       {
           InstanceAccessor("name", &CollectionSchema::Name, nullptr),
+          InstanceAccessor("maxDocCountPerSegment",
+                           &CollectionSchema::MaxDocCountPerSegment, nullptr),
           InstanceMethod("field", &CollectionSchema::Field),
           InstanceMethod("vector", &CollectionSchema::Vector),
           InstanceMethod("fields", &CollectionSchema::Fields),
@@ -179,7 +181,8 @@ CollectionSchema::CollectionSchema(const Napi::CallbackInfo &info)
     ThrowIfNotOk(env, zvec::Status::InvalidArgument(
                           "CollectionSchema constructor expects 1 argument "
                           "(schema definition object): { name: string, "
-                          "fields?: [...], vectors?: [...] }"));
+                          "fields?: [...], vectors?: [...], "
+                          "maxDocCountPerSegment?: number }"));
     return;
   }
 
@@ -271,6 +274,17 @@ CollectionSchema::CollectionSchema(const Napi::CallbackInfo &info)
 
   collection_schema_ = std::make_shared<zvec::CollectionSchema>(name, fields);
 
+  if (const auto value = obj.Get("maxDocCountPerSegment");
+      !value.IsUndefined()) {
+    if (!value.IsNumber()) {
+      ThrowIfNotOk(env, zvec::Status::InvalidArgument(
+                            "Expected a number for 'maxDocCountPerSegment'"));
+      return;
+    }
+    collection_schema_->set_max_doc_count_per_segment(
+        value.As<Napi::Number>().Int64Value());
+  }
+
   auto s = collection_schema_->validate();
   ThrowIfNotOk(env, s);
 }
@@ -288,6 +302,13 @@ void CollectionSchema::set_wrapped(zvec::CollectionSchema::Ptr schema) {
 
 Napi::Value CollectionSchema::Name(const Napi::CallbackInfo &info) {
   return Napi::String::New(info.Env(), collection_schema_->name());
+}
+
+
+Napi::Value CollectionSchema::MaxDocCountPerSegment(
+    const Napi::CallbackInfo &info) {
+  return Napi::Number::New(info.Env(),
+                           collection_schema_->max_doc_count_per_segment());
 }
 
 
