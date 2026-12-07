@@ -1207,21 +1207,28 @@ export interface ZVecVectorSchema {
 export declare class ZVecCollectionSchema {
   /**
    * Creates a new collection schema.
-   * @param params - An object containing the collection name, vector fields, and scalar fields.
+   * @param params - The collection schema definition.
    * @param params.name - The name of the collection.
    * @param params.vectors - An optional array of vector schemas, or a single vector schema object.
    * @param params.fields - An optional array of scalar field schemas, or a single scalar field schema object.
+   * @param params.maxDocCountPerSegment - Maximum number of documents per segment (an internal
+   * storage unit). Smaller segments allow more parallelism within a search and may reduce latency
+   * at the cost of throughput. Larger segments may improve throughput but take longer to index.
    */
   constructor(params: {
     name: string;
     vectors?: ZVecVectorSchema[] | ZVecVectorSchema;
     fields?: ZVecFieldSchema[] | ZVecFieldSchema;
+    maxDocCountPerSegment?: number;
   });
 
   /**
    * Get the name of the collection.
    */
   readonly name: string;
+
+  /** Maximum number of documents per storage segment. */
+  readonly maxDocCountPerSegment: number;
 
   /**
    * Retrieves a scalar field schema by its name.

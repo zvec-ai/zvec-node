@@ -34,6 +34,8 @@ class CollectionSchema : public Napi::ObjectWrap<CollectionSchema> {
  private:
   Napi::Value Name(const Napi::CallbackInfo &info);
 
+  Napi::Value MaxDocCountPerSegment(const Napi::CallbackInfo &info);
+
   Napi::Value Field(const Napi::CallbackInfo &info);
 
   Napi::Value Vector(const Napi::CallbackInfo &info);
