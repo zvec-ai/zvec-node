@@ -75,9 +75,15 @@
   "dependencies": {
     "detect-libc": "^2.1.2"
   },
+  "overrides": {
+    "glob": "^14.0.8",
+    "test-exclude": {
+      "minimatch": "^11.0.11"
+    }
+  },
   "devDependencies": {
     "@types/jest": "^30.0.0",
-    "cmake-js": "^8.0.0",
+    "cmake-js": "^9.0.0",
     "jest": "^30.5.2",
     "node-addon-api": "^8.9.2",
     "ts-jest": "^29.4.15",
