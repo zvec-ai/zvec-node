@@ -90,8 +90,6 @@ npm install ./zvec-zvec-<version>.tgz
 
 ## Releasing
 
-Before bumping versions, run `npm outdated` from the repository root and review npm updates for the release. Check that any proposed upgrades satisfy the peer dependencies of the test and documentation tools.
-
 ### 1. Bump Binding Versions
 
 ```bash
